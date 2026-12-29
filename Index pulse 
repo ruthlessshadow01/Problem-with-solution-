@@ -1,0 +1,349 @@
+```html
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IndexPulse | Community Stock & Index Sharing</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons for crisp financial UI -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e32',
+                            900: '#0f172a',
+                            950: '#020617',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar for a polished dark dashboard feel */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        /* Smooth marquee / ticker strip overflow */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between py-3 sm:py-0 sm:h-16 gap-3">
+                
+                <!-- Brand Logo -->
+                <div class="flex items-center justify-between">
+                    <a href="#" class="flex items-center gap-2.5 group">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 group-hover:scale-105 transition-transform">
+                            <i data-lucide="trending-up" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <div>
+                            <span class="text-xl font-bold tracking-tight text-white">Index<span class="text-emerald-400">Pulse</span></span>
+                            <span class="hidden sm:inline-block ml-2 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">Community</span>
+                        </div>
+                    </a>
+                    <!-- Mobile CTA Button -->
+                    <button onclick="openModal()" class="sm:hidden inline-flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-sm px-3 py-2 rounded-lg transition-all shadow-lg shadow-emerald-500/20">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        Share
+                    </button>
+                </div>
+
+                <!-- Search Bar & Desktop Action Button -->
+                <div class="flex items-center gap-3 w-full sm:w-auto">
+                    <div class="relative flex-1 sm:w-72 md:w-80">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input 
+                            type="text" 
+                            id="searchInput" 
+                            placeholder="Search ticker, index, or author..." 
+                            class="w-full bg-slate-800/80 border border-slate-700 rounded-xl pl-10 pr-4 py-2 text-sm text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all"
+                        >
+                    </div>
+                    <button onclick="openModal()" class="hidden sm:inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm px-4 py-2 rounded-xl transition-all shadow-lg shadow-emerald-500/20 active:scale-95 whitespace-nowrap">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        Share Index / Idea
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Market Overview Ticker Strip -->
+    <section class="bg-slate-950/60 border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
+            <div class="flex items-center gap-3 overflow-x-auto no-scrollbar" id="tickerStrip">
+                <!-- Populated dynamically via JS for easy updates -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Dashboard Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Header & Filter Tabs -->
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8">
+            <div>
+                <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Community Watchlist Feed</h1>
+                <p class="text-slate-400 text-sm mt-1">Explore shared indices, target levels, and peer guidance notes. Saved locally in your browser.</p>
+            </div>
+
+            <!-- Filter Tabs -->
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" id="filterTabs">
+                <button data-filter="All" class="filter-btn active px-4 py-2 rounded-xl text-sm font-medium transition-all bg-emerald-500 text-slate-950 shadow-sm whitespace-nowrap">All</button>
+                <button data-filter="Index" class="filter-btn px-4 py-2 rounded-xl text-sm font-medium transition-all bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700/60 whitespace-nowrap">Indices</button>
+                <button data-filter="Stock" class="filter-btn px-4 py-2 rounded-xl text-sm font-medium transition-all bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700/60 whitespace-nowrap">Stocks</button>
+                <button data-filter="Bullish" class="filter-btn px-4 py-2 rounded-xl text-sm font-medium transition-all bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700/60 whitespace-nowrap">Bullish</button>
+                <button data-filter="Bearish" class="filter-btn px-4 py-2 rounded-xl text-sm font-medium transition-all bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700/60 whitespace-nowrap">Bearish</button>
+            </div>
+        </div>
+
+        <!-- Ideas Grid -->
+        <div id="ideasGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Cards rendered by JS -->
+        </div>
+
+        <!-- Empty State (shown if search/filter returns 0 results) -->
+        <div id="emptyState" class="hidden text-center py-20 px-4 bg-slate-800/30 border border-slate-800 rounded-2xl">
+            <div class="w-12 h-12 rounded-2xl bg-slate-800 flex items-center justify-center mx-auto mb-4 text-slate-400">
+                <i data-lucide="search-x" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-semibold text-white">No shared ideas found</h3>
+            <p class="text-slate-400 text-sm mt-1 max-w-sm mx-auto">Try adjusting your search or filter, or be the first to share a new index or stock setup with your friends.</p>
+            <button onclick="openModal()" class="mt-5 inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-xl transition-all">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                Share an Idea
+            </button>
+        </div>
+
+    </main>
+
+    <!-- Disclaimer Footer -->
+    <footer class="border-t border-slate-800 bg-slate-950/50 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
+                <div class="flex items-start gap-2.5 max-w-2xl">
+                    <i data-lucide="shield-alert" class="w-5 h-5 text-amber-400 shrink-0 mt-0.5 hidden sm:block"></i>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        <strong class="text-slate-300">Educational Disclaimer:</strong> IndexPulse is a community platform created strictly for educational, informational, and peer-guidance purposes only. Content shared here does <span class="text-slate-300 font-medium">not</span> constitute SEBI-registered financial advice or a recommendation to buy or sell securities. Always consult a qualified advisor and do your own research (DYOR) before investing.
+                    </p>
+                </div>
+                <div class="flex items-center gap-4 text-xs text-slate-500">
+                    <button onclick="resetDemoData()" class="hover:text-slate-300 transition-colors underline underline-offset-4">Reset Demo Data</button>
+                    <span>•</span>
+                    <span>© 2026 IndexPulse</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Share Index / Idea Modal -->
+    <div id="shareModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+        <!-- Backdrop -->
+        <div onclick="closeModal()" class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm transition-opacity"></div>
+        
+        <!-- Modal Card -->
+        <div class="relative w-full max-w-lg bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <!-- Header -->
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/15 flex items-center justify-center text-emerald-400">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    </div>
+                    <h2 class="text-lg font-bold text-white">Share Index / Stock Idea</h2>
+                </div>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Form -->
+            <form id="ideaForm" class="p-6 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1.5">Your Name / Handle *</label>
+                        <input type="text" id="authorInput" required placeholder="e.g. Aarav S." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1.5">Category *</label>
+                        <select id="categoryInput" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500">
+                            <option value="Index">Index</option>
+                            <option value="Stock">Stock</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1.5">Ticker / Index Name *</label>
+                        <input type="text" id="tickerInput" required placeholder="e.g. NIFTY 50, RELIANCE" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white uppercase placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1.5">Conviction Tag *</label>
+                        <select id="convictionInput" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500">
+                            <option value="Bullish">Bullish</option>
+                            <option value="Bearish">Bearish</option>
+                            <option value="Hold">Hold</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1.5">Target Entry Price *</label>
+                        <input type="text" id="entryInput" required placeholder="e.g. ₹24,800" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1.5">Target Exit Price *</label>
+                        <input type="text" id="exitInput" required placeholder="e.g. ₹25,600" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1.5">Reasoning / Guidance Note *</label>
+                    <textarea id="noteInput" required rows="3" placeholder="Share your thesis, key support/resistance levels, or timeframe..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 resize-none"></textarea>
+                </div>
+
+                <!-- Modal Actions -->
+                <div class="flex items-center justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 transition-colors">Cancel</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-all shadow-lg shadow-emerald-500/20">
+                        Post to Feed
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification (replaces alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-800 border border-slate-700 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm font-medium">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toastMessage">Copied to clipboard!</span>
+        </div>
+    </div>
+
+    <script>
+        // --- Sample Market Ticker Data ---
+        const marketTickers = [
+            { name: 'NIFTY 50', value: '24,951.15', change: '+0.84%', positive: true },
+            { name: 'SENSEX', value: '81,741.34', change: '+0.76%', positive: true },
+            { name: 'BANK NIFTY', value: '52,188.40', change: '-0.31%', positive: false },
+            { name: 'NASDAQ', value: '19,864.98', change: '+1.12%', positive: true },
+            { name: 'S&P 500', value: '6,041.20', change: '+0.54%', positive: true },
+        ];
+
+        // --- Initial Seed Data for Community Watchlist ---
+        const defaultIdeas = [
+            {
+                id: 'idea-1',
+                author: 'Rohan Sharma',
+                category: 'Index',
+                ticker: 'NIFTY 50',
+                entry: '₹24,750',
+                exit: '₹25,400',
+                conviction: 'Bullish',
+                note: 'Clean breakout above the 20-day moving average with strong banking & IT participation. Good swing setup with SL near 24,500.',
+                likes: 28,
+                liked: false,
+                bookmarked: false,
+                timestamp: '2h ago'
+            },
+            {
+                id: 'idea-2',
+                author: 'Priya Nair',
+                category: 'Stock',
+                ticker: 'HDFCBANK',
+                entry: '₹1,720',
+                exit: '₹1,860',
+                conviction: 'Bullish',
+                note: 'Consolidating nicely in a tight range. Credit growth numbers look stable for the upcoming quarter—accumulate on small dips.',
+                likes: 19,
+                liked: false,
+                bookmarked: true,
+                timestamp: '4h ago'
+            },
+            {
+                id: 'idea-3',
+                author: 'Vikram Mehta',
+                category: 'Index',
+                ticker: 'NASDAQ 100',
+                entry: '21,150',
+                exit: '20,400',
+                conviction: 'Bearish',
+                note: 'Short-term exhaustion visible on the 4H chart after the recent rally. Expecting a healthy pullback to retest lower support.',
+                likes: 14,
+                liked: false,
+                bookmarked: false,
+                timestamp: '6h ago'
+            },
+            {
+                id: 'idea-4',
+                author: 'Ananya Verma',
+                category: 'Stock',
+                ticker: 'TATAMOTORS',
+                entry: '₹890',
+                exit: '₹975',
+                conviction: 'Hold',
+                note: 'Holding existing positions ahead of monthly EV sales data. JLR margin guidance remains the key catalyst to watch.',
+                likes: 11,
+                liked: false,
+                bookmarked: false,
+                timestamp: '1d ago'
+            },
+            {
+                id: 'idea-5',
+                author: 'Kabir Patel',
+                category: 'Index',
+                ticker: 'SENSEX',
+                entry: '81,500',
+                exit: '83,200',
+                conviction: 'Bullish',
+                note: 'Domestic institutional flows remain supportive. Looking for a gradual climb toward previous highs over the next 2–3 weeks.',
+                likes: 23,
+                liked: false,
+                bookmarked: false,
+                timestamp: '1d ago'
+            },
+            {
+                id: 'idea-6',
+                author: 'Siddharth Rao',
+                category: 'Stock',
+                ticker: 'INFY',
+                entry: '₹1,880',
+                exit: '₹1,760',
+                conviction: 'Beari
